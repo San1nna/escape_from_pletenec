@@ -1,6 +1,8 @@
 (() => {
   const E = window.EFA;
-  const { WORLD_W, WORLD_H, VIEW_W, VIEW_H } = E;
+  const { WORLD_W, WORLD_H } = E;
+  let viewW = E.VIEW_W;
+  let viewH = E.VIEW_H;
   const SAVE_KEY = "escape_angelina_v3";
 
   const canvas = document.getElementById("gameCanvas");
@@ -232,10 +234,10 @@
   let cadets = [];
   let cats = [];
   let seagulls = [];
-  let rainDrops = Array.from({ length: 85 }, () => ({ x: Math.random() * VIEW_W, y: Math.random() * VIEW_H }));
+  let rainDrops = Array.from({ length: 85 }, () => ({ x: Math.random() * viewW, y: Math.random() * viewH }));
   let leaves = Array.from({ length: 24 }, () => ({
-    x: Math.random() * VIEW_W,
-    y: Math.random() * VIEW_H,
+    x: Math.random() * viewW,
+    y: Math.random() * viewH,
     rot: Math.random() * 6,
     color: Math.random() > 0.5 ? "#d97706" : "#b45309"
   }));
@@ -493,8 +495,8 @@
     initAmbientEntities();
     placeItem(orb, 180);
 
-    camX = clamp(player.x - VIEW_W / 2, 0, WORLD_W - VIEW_W);
-    camY = clamp(player.y - VIEW_H / 2, 0, WORLD_H - VIEW_H);
+    camX = clamp(player.x - viewW / 2, 0, Math.max(0, WORLD_W - viewW));
+    camY = clamp(player.y - viewH / 2, 0, Math.max(0, WORLD_H - viewH));
 
     save.stats.runs += 1;
     persist();
@@ -515,6 +517,9 @@
 
   function startGame() {
     E.audio.ensure();
+    if ((window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    }
     resetGame();
     setState("playing");
     lastTs = performance.now();
@@ -747,8 +752,8 @@
       for (const r of rainDrops) {
         r.x -= 90 * dt;
         r.y += 420 * dt;
-        if (r.y > VIEW_H) { r.y = -10; r.x = Math.random() * VIEW_W; }
-        if (r.x < 0) r.x += VIEW_W;
+        if (r.y > viewH) { r.y = -10; r.x = Math.random() * viewW; }
+        if (r.x < 0) r.x += viewW;
       }
       if (lightningFlash > 0) lightningFlash = Math.max(0, lightningFlash - dt * 2.5);
       else if (Math.random() < dt * 0.08) lightningFlash = 1;
@@ -757,8 +762,8 @@
         l.x += 110 * dt;
         l.y += 45 * dt;
         l.rot += 2.4 * dt;
-        if (l.x > VIEW_W + 10) l.x = -10;
-        if (l.y > VIEW_H + 10) l.y = -10;
+        if (l.x > viewW + 10) l.x = -10;
+        if (l.y > viewH + 10) l.y = -10;
       }
     }
 
@@ -1184,8 +1189,8 @@
 
     const focusX = mode === "twoplayer" ? (player.x + chaser.x) / 2 : player.x;
     const focusY = mode === "twoplayer" ? (player.y + chaser.y) / 2 : player.y;
-    camX += (clamp(focusX - VIEW_W / 2, 0, WORLD_W - VIEW_W) - camX) * clamp(dt * 7, 0, 1);
-    camY += (clamp(focusY - VIEW_H / 2, 0, WORLD_H - VIEW_H) - camY) * clamp(dt * 7, 0, 1);
+    camX += (clamp(focusX - viewW / 2, 0, Math.max(0, WORLD_W - viewW)) - camX) * clamp(dt * 7, 0, 1);
+    camY += (clamp(focusY - viewH / 2, 0, Math.max(0, WORLD_H - viewH)) - camY) * clamp(dt * 7, 0, 1);
 
     updateHud();
   }
@@ -1369,8 +1374,8 @@
   function drawMinimap() {
     const mw = 154;
     const mh = 88;
-    const mx = VIEW_W - mw - 12;
-    const my = VIEW_H - mh - 12;
+    const mx = viewW - mw - 12;
+    const my = viewH - mh - 12;
     const sx = mw / WORLD_W;
     const sy = mh / WORLD_H;
 
@@ -1683,11 +1688,11 @@
 
     if (tram.warn > 0) {
       ctx.fillStyle = `rgba(56, 189, 248, ${(0.22 + Math.abs(Math.sin(pulsePhase * 4)) * 0.25).toFixed(3)})`;
-      ctx.fillRect(0, tram.y - camY - 24, VIEW_W, 48);
+      ctx.fillRect(0, tram.y - camY - 24, viewW, 48);
       ctx.font = "700 13px system-ui, sans-serif";
       ctx.fillStyle = "#e0f2fe";
       ctx.textAlign = "center";
-      ctx.fillText("ТРОЛЛЕЙБУС №9!", VIEW_W / 2, tram.y - camY + 4);
+      ctx.fillText("ТРОЛЛЕЙБУС №9!", viewW / 2, tram.y - camY + 4);
     }
     if (tram.active) {
       const tx = tram.x - camX - tram.w / 2;
@@ -1830,10 +1835,10 @@
     if (save.passives.sense > 0) {
       const cx = chaser.x - camX;
       const cy = chaser.y - camY;
-      if (cx < 0 || cx > VIEW_W || cy < 0 || cy > VIEW_H) {
+      if (cx < 0 || cx > viewW || cy < 0 || cy > viewH) {
         const a = Math.atan2(chaser.y - player.y, chaser.x - player.x);
-        const ax = clamp(VIEW_W / 2 + Math.cos(a) * (VIEW_W / 2 - 28), 26, VIEW_W - 26);
-        const ay = clamp(VIEW_H / 2 + Math.sin(a) * (VIEW_H / 2 - 28), 26, VIEW_H - 26);
+        const ax = clamp(viewW / 2 + Math.cos(a) * (viewW / 2 - 28), 26, viewW - 26);
+        const ay = clamp(viewH / 2 + Math.sin(a) * (viewH / 2 - 28), 26, viewH - 26);
         ctx.save();
         ctx.translate(ax, ay);
         ctx.rotate(a);
@@ -1851,11 +1856,11 @@
     const gap = dist(player.x, player.y, chaser.x, chaser.y);
     if (state === "playing" && (gap < 230 || chaser.rageTime > 0)) {
       const danger = clamp((230 - gap) / 170, chaser.rageTime > 0 ? 0.25 : 0, 1) * 0.45;
-      const grad = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.3, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
+      const grad = ctx.createRadialGradient(viewW / 2, viewH / 2, viewH * 0.3, viewW / 2, viewH / 2, viewW * 0.62);
       grad.addColorStop(0, "rgba(244, 63, 94, 0)");
       grad.addColorStop(1, `rgba(244, 63, 94, ${danger.toFixed(3)})`);
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.fillRect(0, 0, viewW, viewH);
     }
 
     drawMinimap();
@@ -2035,10 +2040,16 @@
 
   function setupCanvas() {
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = VIEW_W * dpr;
-    canvas.height = VIEW_H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    E.map.build();
+    const w = Math.max(320, window.innerWidth);
+    const h = Math.max(240, window.innerHeight);
+    const scale = Math.max(w / WORLD_W, h / WORLD_H, Math.min(w, h) < 600 ? 0.85 : 1);
+    viewW = w / scale;
+    viewH = h / scale;
+    E.VIEW_W = viewW;
+    E.VIEW_H = viewH;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
   }
 
   function loop(ts) {
@@ -2167,7 +2178,9 @@
   window.addEventListener("pointerdown", () => E.audio.ensure(), { once: true });
 
   setupTouch();
+  E.map.build();
   setupCanvas();
+  window.addEventListener("resize", setupCanvas);
   renderModes();
   updateHud();
   draw();
