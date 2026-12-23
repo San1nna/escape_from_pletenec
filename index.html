@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0b1120">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Убеги от Плетенца — Одесса</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="data.js" defer></script>
+  <script src="audio.js" defer></script>
+  <script src="map.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hud">
+      <div class="stats">
+        <div class="stat">
+          <span class="label">Очки</span>
+          <span id="scoreVal" class="value accent-amber">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">Время</span>
+          <span id="timeVal" class="value">00:00</span>
+        </div>
+        <div class="stat">
+          <span class="label">Уровень</span>
+          <span id="levelVal" class="value accent-rose">1</span>
+        </div>
+        <div class="stat">
+          <span class="label">Комбо</span>
+          <span id="comboVal" class="value accent-cyan">x1</span>
+        </div>
+        <div class="stat">
+          <span class="label">Монеты</span>
+          <span id="coinsVal" class="value accent-amber">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">Рекорд</span>
+          <span id="bestVal" class="value">0</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="bars">
+          <div class="bar-box">
+            <span class="label">Рывок</span>
+            <div class="bar-track"><div id="dashFill" class="bar-fill dash-color"></div></div>
+          </div>
+          <div class="bar-box">
+            <span class="label">Стамина</span>
+            <div class="bar-track"><div id="staminaFill" class="bar-fill stamina-color"></div></div>
+          </div>
+          <div class="bar-box">
+            <span class="label">Дым [E]</span>
+            <div class="bar-track"><div id="smokeFill" class="bar-fill smoke-color"></div></div>
+          </div>
+        </div>
+        <div id="throwBadge" class="throw-pill hidden">
+          <span id="throwLabel">Бросок [Q]</span>
+        </div>
+        <button id="weatherBtn" class="icon-btn" type="button" aria-label="Погода" title="Сменить погоду">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+          </svg>
+        </button>
+        <button id="soundBtn" class="icon-btn" type="button" aria-label="Звук" title="Звук и музыка">
+          <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Пауза" title="Пауза">
+          <svg id="pauseIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <svg id="playIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="stage">
+      <canvas id="gameCanvas" width="960" height="600"></canvas>
+
+      <div id="missionBanner" class="mission-banner hidden"></div>
+      <div id="alertBanner" class="alert-banner hidden">ВОЗДУШНАЯ ТРЕВОГА</div>
+      <div id="statusBadges" class="status-badges">
+        <span id="timePhasePill" class="env-pill">Вечер</span>
+        <span id="weatherPill" class="env-pill">Ясно</span>
+        <span id="riskPill" class="env-pill risk-pill hidden">На волоске</span>
+        <span id="stealthPill" class="env-pill stealth-pill hidden">В укрытии</span>
+      </div>
+      <div id="toastBox" class="toast-box"></div>
+
+      <div id="touchControls" class="touch-controls hidden">
+        <div id="joyBase" class="joy-base">
+          <div id="joyKnob" class="joy-knob"></div>
+        </div>
+        <div class="touch-actions">
+          <button id="touchDash" class="touch-btn" type="button">Рывок</button>
+          <button id="touchSmoke" class="touch-btn" type="button">Дым</button>
+          <button id="touchThrow" class="touch-btn" type="button">Бросок</button>
+          <button id="touchSprint" class="touch-btn" type="button">Бег</button>
+          <button id="touchPortal" class="touch-btn touch-wide" type="button">Дверь</button>
+        </div>
+      </div>
+
+      <section id="startOverlay" class="overlay">
+        <div class="panel start-panel">
+          <h1>Убеги от Плетенца</h1>
+          <p class="subtitle">Вечерняя Одесса: Мореходный колледж Маринеско, Брокколи, Комуна и одесский дворик.</p>
+          <div id="modeGrid" class="mode-grid"></div>
+          <div class="controls">
+            <div class="control-item"><kbd>WASD</kbd> движение <kbd>Shift</kbd> спринт <kbd>Space</kbd> рывок/паркур</div>
+            <div class="control-item"><kbd>E</kbd> дым <kbd>Q</kbd> бросок <kbd>F</kbd> дверь <kbd>P</kbd> пауза</div>
+          </div>
+          <div class="actions">
+            <button id="startBtn" class="primary-btn" type="button">Играть</button>
+            <button id="shopFromStartBtn" class="secondary-btn" type="button">Прокачка и меню</button>
+            <button id="touchToggleBtn" class="secondary-btn" type="button">Сенсор</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="pauseOverlay" class="overlay hidden">
+        <div class="panel">
+          <h2>Пауза</h2>
+          <div class="actions">
+            <button id="resumeBtn" class="primary-btn" type="button">Продолжить</button>
+            <button id="restartFromPauseBtn" class="secondary-btn" type="button">Заново</button>
+            <button id="menuFromPauseBtn" class="secondary-btn" type="button">Меню</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="perkOverlay" class="overlay hidden">
+        <div class="panel perk-panel">
+          <h2>Выбери усиление</h2>
+          <p class="subtitle">Действует до конца текущего забега</p>
+          <div id="perkGrid" class="perk-grid"></div>
+        </div>
+      </section>
+
+      <section id="gameOverOverlay" class="overlay hidden">
+        <div class="panel">
+          <h2 id="endTitle">Плетенец догнал тебя</h2>
+          <p id="endSubtitle" class="subtitle hidden"></p>
+          <div class="summary">
+            <div class="summary-item">
+              <span class="label">Очки</span>
+              <span id="finalScore" class="value accent-amber">0</span>
+            </div>
+            <div class="summary-item">
+              <span class="label">Время</span>
+              <span id="finalTime" class="value">00:00</span>
+            </div>
+            <div class="summary-item">
+              <span class="label">Монеты</span>
+              <span id="runCoins" class="value accent-amber">+0</span>
+            </div>
+          </div>
+          <p id="recordBadge" class="record-badge hidden">Новый рекорд</p>
+          <div class="actions">
+            <button id="restartBtn" class="primary-btn" type="button">Играть снова</button>
+            <button id="shopFromOverBtn" class="secondary-btn" type="button">Прокачка</button>
+            <button id="menuFromOverBtn" class="secondary-btn" type="button">Меню</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="shopOverlay" class="overlay hidden">
+        <div class="panel shop-panel">
+          <div class="shop-header">
+            <h2>Прокачка и профиль</h2>
+            <div class="coin-pill">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v10"></path>
+                <path d="M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"></path>
+              </svg>
+              <span id="shopCoinsVal">0</span>
+            </div>
+          </div>
+          <div id="shopTabs" class="shop-tabs">
+            <button class="tab-btn active" type="button" data-tab="upgrades">Улучшения</button>
+            <button class="tab-btn" type="button" data-tab="passives">Навыки</button>
+            <button class="tab-btn" type="button" data-tab="skins">Скины</button>
+            <button class="tab-btn" type="button" data-tab="quests">Задания</button>
+            <button class="tab-btn" type="button" data-tab="stats">Рекорды</button>
+          </div>
+          <div id="shopBody" class="shop-body"></div>
+          <div class="actions">
+            <button id="closeShopBtn" class="secondary-btn" type="button">Назад</button>
+            <button id="playFromShopBtn" class="primary-btn" type="button">Играть</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
