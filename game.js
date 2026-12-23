@@ -54,6 +54,7 @@
     playFromShopBtn: document.getElementById("playFromShopBtn"),
     weatherBtn: document.getElementById("weatherBtn"),
     soundBtn: document.getElementById("soundBtn"),
+    fullscreenBtn: document.getElementById("fullscreenBtn"),
     pauseBtn: document.getElementById("pauseBtn"),
     soundOnIcon: document.getElementById("soundOnIcon"),
     soundOffIcon: document.getElementById("soundOffIcon"),
@@ -690,6 +691,10 @@
     el.weatherPill.textContent = weatherNames[weather];
     el.stealthPill.classList.toggle("hidden", !player.hidden);
     el.alertBanner.classList.toggle("hidden", !(state === "playing" && chaser.rageTime > 0));
+    const nearPortal = player.portalCooldown <= 0 && E.PORTALS.some((p) => dist(player.x, player.y, p.x, p.y) <= p.r + 20);
+    el.touchThrow.classList.toggle("ready", Boolean(player.heldThrow));
+    el.touchPortal.classList.toggle("ready", nearPortal);
+    el.touchSprint.classList.toggle("active", touchSprintHeld);
 
     if (mode === "story") {
       const done = storyItems.filter((i) => i.collected).length;
@@ -1991,35 +1996,41 @@
     const resetJoy = () => {
       activeId = null;
       joyVec = { x: 0, y: 0 };
-      el.joyKnob.style.left = "33px";
-      el.joyKnob.style.top = "33px";
+      el.joyKnob.style.transform = "translate(-50%, -50%)";
     };
-    el.joyBase.addEventListener("pointerdown", (e) => {
-      activeId = e.pointerId;
-      el.joyBase.setPointerCapture(e.pointerId);
-    });
-    el.joyBase.addEventListener("pointermove", (e) => {
-      if (e.pointerId !== activeId) return;
+    const updateJoy = (e) => {
       const rect = el.joyBase.getBoundingClientRect();
       const dx = e.clientX - (rect.left + rect.width / 2);
       const dy = e.clientY - (rect.top + rect.height / 2);
       const d = Math.hypot(dx, dy);
-      const maxR = 34;
+      const maxR = Math.max(24, rect.width * 0.32);
       const nx = d > maxR ? (dx / d) * maxR : dx;
       const ny = d > maxR ? (dy / d) * maxR : dy;
-      el.joyKnob.style.left = `${33 + nx}px`;
-      el.joyKnob.style.top = `${33 + ny}px`;
+      el.joyKnob.style.transform = `translate(calc(-50% + ${nx.toFixed(1)}px), calc(-50% + ${ny.toFixed(1)}px))`;
       joyVec = { x: nx / maxR, y: ny / maxR };
+    };
+    el.joyBase.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      activeId = e.pointerId;
+      el.joyBase.setPointerCapture(e.pointerId);
+      updateJoy(e);
+    });
+    el.joyBase.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== activeId) return;
+      e.preventDefault();
+      updateJoy(e);
     });
     el.joyBase.addEventListener("pointerup", resetJoy);
     el.joyBase.addEventListener("pointercancel", resetJoy);
-    el.touchDash.addEventListener("pointerdown", triggerDash);
-    el.touchSmoke.addEventListener("pointerdown", triggerSmoke);
-    el.touchThrow.addEventListener("pointerdown", triggerThrow);
-    el.touchPortal.addEventListener("pointerdown", triggerPortal);
-    el.touchSprint.addEventListener("pointerdown", () => { touchSprintHeld = true; });
+    el.touchControls.addEventListener("contextmenu", (e) => e.preventDefault());
+    el.touchDash.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerDash(); });
+    el.touchSmoke.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerSmoke(); });
+    el.touchThrow.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerThrow(); });
+    el.touchPortal.addEventListener("pointerdown", (e) => { e.preventDefault(); triggerPortal(); });
+    el.touchSprint.addEventListener("pointerdown", (e) => { e.preventDefault(); touchSprintHeld = true; });
     el.touchSprint.addEventListener("pointerup", () => { touchSprintHeld = false; });
     el.touchSprint.addEventListener("pointercancel", () => { touchSprintHeld = false; });
+    el.touchSprint.addEventListener("pointerleave", () => { touchSprintHeld = false; });
   }
 
   function setupCanvas() {
@@ -2140,6 +2151,15 @@
   el.touchToggleBtn.addEventListener("click", () => {
     el.touchControls.classList.toggle("hidden");
   });
+
+  if (!document.documentElement.requestFullscreen) {
+    el.fullscreenBtn.classList.add("hidden");
+  } else {
+    el.fullscreenBtn.addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => {});
+    });
+  }
 
   if (window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window) {
     el.touchControls.classList.remove("hidden");
